@@ -45,3 +45,9 @@ IMPLEMENTACAO.md
 .vscode/
 screenshots/
 fixtures/
+
+# OpenCode
+opencode.json
+
+# Local scripts
+/scripts/
