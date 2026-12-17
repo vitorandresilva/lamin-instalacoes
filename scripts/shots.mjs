@@ -1,10 +1,10 @@
 import { chromium } from 'playwright'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
 
 const base = process.env.URL ?? 'http://127.0.0.1:4173'
-const outDir = resolve(process.env.SHOTS_DIR ?? '/tmp/lamin-refinamento')
+const outDir = resolve(process.env.SHOTS_DIR ?? 'screenshots/correcao/finais')
 await mkdir(outDir, { recursive: true })
 
 const browser = await chromium.launch()
@@ -14,6 +14,7 @@ const sizes = [
   { name: 'mobile', width: 390, height: 844 },
 ]
 const errors = []
+const results = []
 try {
   for (const size of sizes) {
     for (const colorScheme of ['light', 'dark']) {
@@ -64,6 +65,67 @@ try {
       await page.locator('.theme-toggle').click()
       assert.equal(await page.locator('html').getAttribute('data-theme'), colorScheme)
       await page.reload({ waitUntil: 'networkidle' })
+      // A captura integral precisa incluir as imagens que carregam ao se aproximar da tela.
+      for (const image of await page.locator('main img').all()) {
+        await image.scrollIntoViewIfNeeded()
+        await image.evaluate((element) => element.decode())
+      }
+      await page.evaluate(() => scrollTo(0, 0))
+      await page.waitForFunction(
+        () => getComputedStyle(document.querySelector('.whatsapp-float')).display === 'none',
+      )
+      assert.equal(await page.locator('.hero__photo').getAttribute('fetchpriority'), 'high')
+      assert.equal(await page.locator('#obras figure').count(), 3)
+      assert.equal(await page.locator('#obras img[loading="lazy"]').count(), 3)
+      assert.equal(await page.locator('#sobre img[loading="lazy"]').count(), 1)
+      const photos = await page.locator('main img').evaluateAll((images) =>
+        images.map((image) => ({
+          src: image.currentSrc,
+          alt: image.alt,
+          width: image.width,
+          height: image.height,
+          naturalWidth: image.naturalWidth,
+          naturalHeight: image.naturalHeight,
+          reservedWidth: Number(image.getAttribute('width')),
+          reservedHeight: Number(image.getAttribute('height')),
+          fit: getComputedStyle(image).objectFit,
+        })),
+      )
+      for (const photo of photos) {
+        assert.ok(photo.alt.length > 10, 'Descrição da fotografia ausente')
+        assert.ok(photo.reservedWidth > 0 && photo.reservedHeight > 0, 'Dimensões não reservadas')
+        if (photo.fit !== 'cover')
+          assert.ok(
+            Math.abs(photo.width / photo.height - photo.naturalWidth / photo.naturalHeight) < 0.01,
+            'Fotografia distorcida: ' + photo.src,
+          )
+      }
+      const gallery = page.locator('.works__gallery')
+      const imageHeights = await gallery
+        .locator('img')
+        .evaluateAll((images) => images.map((image) => image.getBoundingClientRect().height))
+      assert.ok(Math.max(...imageHeights) - Math.min(...imageHeights) < 1, 'Galeria desalinhada')
+      const logoBackground = await page
+        .locator('.header .brand')
+        .evaluate((el) => getComputedStyle(el).backgroundColor)
+      assert.equal(logoBackground, 'rgba(0, 0, 0, 0)', 'Fundo adicionado ao logotipo')
+      const portraitWidth = await page
+        .locator('.about__portrait img')
+        .evaluate((el) => el.getBoundingClientRect().width)
+      assert.ok(portraitWidth <= 240, 'Retrato desproporcional')
+      if (size.name === 'mobile') {
+        await gallery.focus()
+        await page.keyboard.press('ArrowRight')
+        await page.waitForFunction(() => document.querySelector('.works__gallery').scrollLeft > 0)
+        await gallery.evaluate((el) => (el.scrollLeft = 0))
+        await gallery.evaluate((el) => el.blur())
+        await page.evaluate(() => scrollTo(0, 0))
+      }
+      const sectionSizes = await page
+        .locator('#top,#obras,#sobre')
+        .evaluateAll((els) =>
+          els.map((el) => ({ id: el.id, height: el.getBoundingClientRect().height })),
+        )
       const layout = await page.evaluate(() => ({
         viewport: innerWidth,
         width: document.documentElement.scrollWidth,
@@ -128,8 +190,17 @@ try {
           })
       })
       assert.deepEqual(contrastFailures, [], 'Contraste insuficiente')
+      await page.evaluate(() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' }))
+      await page.waitForFunction(() => window.scrollY === 0)
       await page.screenshot({ path: resolve(outDir, name + '.png'), fullPage: true })
       await page.screenshot({ path: resolve(outDir, name + '-hero.png') })
+      for (const section of ['obras', 'sobre']) {
+        await page.locator('#' + section).scrollIntoViewIfNeeded()
+        await page.locator('#' + section).screenshot({
+          path: resolve(outDir, name + '-' + section + '.png'),
+          style: '.header, .whatsapp-float { visibility: hidden !important; }',
+        })
+      }
 
       if (size.width <= 900) {
         const menu = page.locator('.burger')
@@ -191,10 +262,12 @@ try {
           ': navegação, FAQ por teclado, links, tema, persistência, contraste e layout OK; ' +
           JSON.stringify(layout),
       )
+      results.push({ name, layout, sectionSizes, photos, passed: true })
       await context.close()
     }
   }
   assert.deepEqual(errors, [], 'Erros de navegador ou rede')
+  await writeFile(resolve(outDir, 'validation.json'), JSON.stringify({ results, errors }, null, 2))
   console.log('Capturas finais: ' + outDir)
 } finally {
   await browser.close()

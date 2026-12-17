@@ -2,6 +2,7 @@
 import AppHeader from './components/AppHeader.vue'
 import AppHero from './components/AppHero.vue'
 import ServicesSection from './components/ServicesSection.vue'
+import WorksSection from './components/WorksSection.vue'
 import StepsSection from './components/StepsSection.vue'
 import AboutSection from './components/AboutSection.vue'
 import TestimonialsSection from './components/TestimonialsSection.vue'
@@ -19,6 +20,7 @@ import WhatsAppFloat from './components/WhatsAppFloat.vue'
   <main id="conteudo">
     <AppHero />
     <ServicesSection />
+    <WorksSection />
     <StepsSection />
     <AboutSection />
     <TestimonialsSection />

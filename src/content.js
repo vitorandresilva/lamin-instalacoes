@@ -33,7 +33,7 @@ export const nav = [
 
 export const hero = {
   title: 'Instalações elétricas para casas e empresas.',
-  lead: 'Da instalação à manutenção, atendimento em Itinga, Joinville e região.',
+  lead: 'Da instalação à manutenção, atendimento em Itinga, Joinville e região.'
 }
 
 export const services = {

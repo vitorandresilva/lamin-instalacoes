@@ -77,7 +77,7 @@ onUnmounted(() => {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 50%, transparent);
   border-bottom: 1px solid var(--border);
 }
 .header__inner {

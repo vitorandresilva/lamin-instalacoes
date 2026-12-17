@@ -2,7 +2,7 @@
   <a href="#top" class="brand">
     <img
       class="brand__mark"
-      src="/lamin_logotipo.png"
+      src="/icons/lamin_logotipo.png"
       alt="Lamin Instalações Elétricas"
       width="570"
       height="205"
