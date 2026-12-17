@@ -130,6 +130,9 @@ onUnmounted(() => {
   align-items: center;
 }
 @media (max-width: 900px) {
+  .header {
+    background: var(--bg);
+  }
   .burger {
     display: inline-flex;
   }

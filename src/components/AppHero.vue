@@ -150,14 +150,7 @@ h1 {
     margin-top: 0;
   }
   .hero__visual {
-    top: auto;
-    width: 80%;
-    height: 150px;
-  }
-  .hero__visual::after {
-    background:
-      linear-gradient(180deg, var(--bg), transparent 65%, var(--bg)),
-      linear-gradient(90deg, var(--bg), transparent 35%);
+    display: none;
   }
 }
 @media (max-width: 700px) {
@@ -168,12 +161,7 @@ h1 {
     max-width: none;
   }
   .hero__visual {
-    top: auto;
-    width: 100%;
-    height: 128px;
-  }
-  .hero__visual::after {
-    background: linear-gradient(180deg, var(--bg), transparent 65%, var(--bg));
+    display: none;
   }
   .hero__photo {
     object-position: 60% 52%;

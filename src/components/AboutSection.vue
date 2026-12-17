@@ -102,7 +102,7 @@ import { about, contacts } from '../content'
     padding-block: 0 var(--sp-3);
   }
   .about__portrait {
-    justify-self: start;
+    justify-self: center;
   }
   .about__portrait img {
     height: 260px;
