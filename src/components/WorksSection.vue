@@ -6,14 +6,14 @@ const photos = [
     width: 958,
     height: 1642,
     caption: 'Iluminação na cozinha',
-    alt: 'Cozinha com ilha, pontos de luz embutidos e iluminação linear no teto.',
+    alt: 'Cozinha com armários claros, bancada e iluminação linear no teto.',
   },
   {
     name: 'escritorio',
     width: 1024,
     height: 1536,
-    caption: 'Luz no ambiente de trabalho',
-    alt: 'Escritório com bancada e armários verdes, luminária no teto e abajur sobre a mesa.',
+    caption: 'Iluminação no escritório',
+    alt: 'Escritório com armários verdes e luminária quadrada no teto.',
   },
   {
     name: 'lustre',
@@ -32,29 +32,19 @@ const photos = [
         <p class="eyebrow">Serviços em imagens</p>
         <h2 id="works-title" class="section-head__title">Ambientes e iluminação</h2>
       </header>
-      <div
-        class="works__gallery"
-        tabindex="0"
-        role="region"
-        aria-label="Galeria de ambientes e iluminação"
-      >
-        <figure v-for="(photo, i) in photos" :key="photo.name" class="works__item">
+      <div class="works__gallery">
+        <figure v-for="photo in photos" :key="photo.name" class="works__item">
           <img
             :src="`/images/${photo.name}-960.webp`"
             :srcset="`/images/${photo.name}-480.webp 480w, /images/${photo.name}-960.webp 960w`"
-            sizes="(max-width: 700px) 210px, 260px"
+            sizes="(max-width: 700px) calc(100vw - 2.5rem), (max-width: 1160px) 30vw, 350px"
             :alt="photo.alt"
             :width="photo.width"
             :height="photo.height"
             loading="lazy"
             decoding="async"
           />
-          <figcaption>
-            <span class="works__number" aria-hidden="true">{{
-              String(i + 1).padStart(2, '0')
-            }}</span>
-            {{ photo.caption }}
-          </figcaption>
+          <figcaption>{{ photo.caption }}</figcaption>
         </figure>
       </div>
       <div class="works__footer">
@@ -73,41 +63,34 @@ const photos = [
 .works {
   padding-top: 0;
 }
-.works > .container {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: var(--sp-8);
-  align-items: start;
-}
-.works .section-head {
-  max-width: 20rem;
-}
 .works__gallery {
-  display: flex;
-  gap: var(--sp-4);
-  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-5);
 }
 .works__item {
   min-width: 0;
 }
 .works__item img {
-  width: auto;
-  max-width: none;
-  height: 260px;
+  width: 100%;
+  height: clamp(220px, 26vw, 330px);
+  object-fit: cover;
   background: var(--bg-soft);
 }
+.works__item:first-child img {
+  object-position: center 24%;
+}
+.works__item:nth-child(2) img {
+  object-position: center top;
+}
+.works__item:nth-child(3) img {
+  object-position: center 20%;
+}
 .works__item figcaption {
-  display: flex;
-  gap: var(--sp-3);
   padding-top: var(--sp-3);
   color: var(--text-muted);
   font-size: var(--fs-small);
   line-height: var(--lh-snug);
-}
-.works__number {
-  color: var(--eyebrow);
-  font-size: var(--fs-micro);
-  padding-top: 0.1em;
 }
 .works__note {
   margin-top: 0;
@@ -116,7 +99,6 @@ const photos = [
   max-width: 60ch;
 }
 .works__footer {
-  grid-column: 1 / -1;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -134,29 +116,19 @@ const photos = [
   text-underline-offset: 4px;
   flex-shrink: 0;
 }
-@media (max-width: 1050px) {
-  .works > .container {
-    display: block;
-  }
-  .works__item img {
-    height: 240px;
-  }
-}
 @media (max-width: 700px) {
   .works__gallery {
-    gap: var(--sp-3);
-    overflow-x: auto;
-    padding-bottom: var(--sp-3);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-5) var(--sp-3);
   }
-  .works__item {
-    flex: 0 0 auto;
+  .works__item:first-child {
+    grid-column: 1 / -1;
   }
   .works__item img {
-    height: 210px;
+    height: 220px;
   }
   .works__item figcaption {
     font-size: var(--fs-micro);
-    max-width: 20ch;
   }
   .works__footer {
     align-items: flex-start;

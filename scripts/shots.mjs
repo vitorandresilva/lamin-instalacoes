@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
 
 const base = process.env.URL ?? 'http://127.0.0.1:4173'
-const outDir = resolve(process.env.SHOTS_DIR ?? 'screenshots/correcao/finais')
+const outDir = resolve(process.env.SHOTS_DIR ?? 'screenshots/ajustes-galeria-sobre/finais')
 await mkdir(outDir, { recursive: true })
 
 const browser = await chromium.launch()
@@ -109,17 +109,59 @@ try {
         .locator('.header .brand')
         .evaluate((el) => getComputedStyle(el).backgroundColor)
       assert.equal(logoBackground, 'rgba(0, 0, 0, 0)', 'Fundo adicionado ao logotipo')
-      const portraitWidth = await page
-        .locator('.about__portrait img')
-        .evaluate((el) => el.getBoundingClientRect().width)
-      assert.ok(portraitWidth <= 240, 'Retrato desproporcional')
-      if (size.name === 'mobile') {
-        await gallery.focus()
-        await page.keyboard.press('ArrowRight')
-        await page.waitForFunction(() => document.querySelector('.works__gallery').scrollLeft > 0)
-        await gallery.evaluate((el) => (el.scrollLeft = 0))
-        await gallery.evaluate((el) => el.blur())
-        await page.evaluate(() => scrollTo(0, 0))
+      const portrait = await page.locator('.about__portrait img').evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        const section = el.closest('section').getBoundingClientRect()
+        return {
+          height: box.height,
+          bottom: box.bottom,
+          sectionBottom: section.bottom,
+          background: getComputedStyle(el).backgroundColor,
+        }
+      })
+      if (size.name === 'desktop')
+        assert.ok(
+          portrait.height >= 300 && portrait.height <= 380,
+          'Altura do profissional fora da composição',
+        )
+      assert.ok(
+        Math.abs(portrait.bottom - portrait.sectionBottom) < 1,
+        'Profissional flutuando acima da base',
+      )
+      assert.equal(portrait.background, 'rgba(0, 0, 0, 0)')
+      assert.equal(await page.locator('.works__number').count(), 0)
+      const composition = await page.locator('#obras').evaluate((el) => {
+        const gallery = el.querySelector('.works__gallery')
+        const heading = el.querySelector('.section-head').getBoundingClientRect()
+        const box = gallery.getBoundingClientRect()
+        const images = [...gallery.querySelectorAll('img')].map((img) =>
+          img.getBoundingClientRect(),
+        )
+        return {
+          titleBottom: heading.bottom,
+          galleryTop: box.top,
+          width: box.width,
+          scrollWidth: gallery.scrollWidth,
+          images: images.map((img) => ({ left: img.left, right: img.right, width: img.width })),
+        }
+      })
+      assert.ok(
+        composition.titleBottom <= composition.galleryTop,
+        'Cabeçalho não está acima das fotos',
+      )
+      assert.ok(composition.scrollWidth <= composition.width + 1, 'Galeria com rolagem lateral')
+      if (size.name !== 'mobile') {
+        const widths = composition.images.map((img) => img.width)
+        assert.ok(
+          Math.max(...widths) - Math.min(...widths) < 1,
+          'Fotografias com larguras inconsistentes',
+        )
+        assert.ok(
+          Math.abs(
+            composition.images.at(-1).right - composition.images[0].left - composition.width,
+          ) < 1,
+          'Galeria não ocupa toda a largura',
+        )
       }
       const sectionSizes = await page
         .locator('#top,#obras,#sobre')
@@ -156,9 +198,26 @@ try {
 
       // Contraste de texto e fundo efetivo, inclusive em superfícies alternadas e no rodapé.
       const contrastFailures = await page.evaluate(() => {
-        const rgb = (color) => color.match(/[0-9.]+/g).map(Number)
+        const rgba = (color) => {
+          const values = color.match(/[0-9.]+/g).map(Number)
+          if (color.startsWith('color(srgb'))
+            values.splice(0, 3, ...values.slice(0, 3).map((v) => v * 255))
+          return [...values.slice(0, 3), values[3] ?? 1]
+        }
+        const backgroundOf = (element) => {
+          const ancestors = []
+          for (let parent = element; parent; parent = parent.parentElement)
+            ancestors.unshift(parent)
+          return ancestors.reduce(
+            (background, ancestor) => {
+              const color = rgba(getComputedStyle(ancestor).backgroundColor)
+              return background.map((v, i) => color[i] * color[3] + v * (1 - color[3]))
+            },
+            [255, 255, 255],
+          )
+        }
         const luminance = (color) =>
-          rgb(color)
+          color
             .slice(0, 3)
             .map((v) => v / 255)
             .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
@@ -171,14 +230,8 @@ try {
           )
           .flatMap((el) => {
             const style = getComputedStyle(el)
-            let parent = el
-            while (
-              parent.parentElement &&
-              getComputedStyle(parent).backgroundColor === 'rgba(0, 0, 0, 0)'
-            )
-              parent = parent.parentElement
-            const foreground = luminance(style.color),
-              background = luminance(getComputedStyle(parent).backgroundColor)
+            const foreground = luminance(rgba(style.color)),
+              background = luminance(backgroundOf(el))
             const ratio =
               (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05)
             const large =

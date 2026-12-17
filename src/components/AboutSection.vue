@@ -3,8 +3,25 @@ import { about, contacts } from '../content'
 </script>
 
 <template>
-  <section id="sobre" class="section" aria-labelledby="about-title">
+  <section id="sobre" class="section about-section" aria-labelledby="about-title">
     <div class="container about">
+      <figure class="about__portrait">
+        <picture>
+          <source
+            type="image/webp"
+            srcset="/images/marcos-semfundo-320.webp 320w, /images/marcos-semfundo-640.webp 640w"
+            sizes="(max-width: 700px) 216px, 300px"
+          />
+          <img
+            src="/marcos/marcoslamin-semfundo.png"
+            alt="Marcos Alan Lamin sorrindo e apontando para cima e para a direita."
+            width="1143"
+            height="1376"
+            loading="lazy"
+            decoding="async"
+          />
+        </picture>
+      </figure>
       <div class="about__copy">
         <header>
           <p class="eyebrow">{{ about.eyebrow }} a Lamin</p>
@@ -16,43 +33,31 @@ import { about, contacts } from '../content'
           <a href="#contato">Entre em contato <span aria-hidden="true">↗</span></a>
         </div>
       </div>
-      <figure class="about__portrait">
-        <img
-          src="/images/marcos-1000.webp"
-          srcset="
-            /images/marcos-600.webp   600w,
-            /images/marcos-1000.webp 1000w,
-            /images/marcos-1300.webp 1300w
-          "
-          sizes="(max-width: 700px) 180px, 240px"
-          alt="Marcos Alan Lamin apontando para as luminárias de trilho em um ambiente com parede amarela."
-          width="1300"
-          height="1210"
-          loading="lazy"
-          decoding="async"
-        />
-      </figure>
     </div>
   </section>
 </template>
 
 <style scoped>
+.about-section {
+  padding-bottom: 0;
+}
 .about {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 240px;
-  align-items: center;
-  gap: clamp(2rem, 5vw, 4rem);
+  grid-template-columns: 300px minmax(0, 1fr);
+  align-items: end;
+  gap: var(--sp-8);
 }
 .about__portrait {
-  max-width: 240px;
+  justify-self: end;
 }
 .about__portrait img {
-  width: 100%;
-  height: auto;
-  background: var(--bg-soft);
+  width: auto;
+  height: 360px;
 }
 .about__copy {
   min-width: 0;
+  align-self: center;
+  padding-block: var(--sp-5) var(--sp-7);
 }
 .about__role {
   margin-top: var(--sp-3);
@@ -78,13 +83,29 @@ import { about, contacts } from '../content'
   text-underline-offset: 5px;
   font-size: var(--fs-small);
 }
+@media (min-width: 701px) and (max-width: 900px) {
+  .about {
+    grid-template-columns: 266px minmax(0, 1fr);
+    gap: var(--sp-6);
+  }
+  .about__portrait img {
+    height: 320px;
+  }
+}
 @media (max-width: 700px) {
   .about {
     grid-template-columns: 1fr;
-    gap: var(--sp-5);
+    gap: var(--sp-3);
+  }
+  .about__copy {
+    grid-row: 1;
+    padding-block: 0 var(--sp-3);
   }
   .about__portrait {
-    width: 180px;
+    justify-self: start;
+  }
+  .about__portrait img {
+    height: 260px;
   }
 }
 </style>
