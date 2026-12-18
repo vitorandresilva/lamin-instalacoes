@@ -155,13 +155,24 @@ h1 {
 }
 @media (max-width: 700px) {
   .hero__scene {
-    padding-bottom: 128px;
+    padding-block: clamp(9rem, 42vw, 11rem) var(--sp-6);
   }
   .hero__copy {
     max-width: none;
   }
   .hero__visual {
-    display: none;
+    display: block;
+    inset: 0 0 auto;
+    width: 100%;
+    height: clamp(185px, 54vw, 225px);
+  }
+  .hero__visual::after {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--bg) 15%, transparent),
+      color-mix(in srgb, var(--bg) 5%, transparent) 35%,
+      var(--bg) 85%
+    );
   }
   .hero__photo {
     object-position: 60% 52%;
